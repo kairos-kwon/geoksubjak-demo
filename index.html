@@ -1,0 +1,2060 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#25324A">
+<title>기억의 습작 — 체험용 프로토타입</title>
+<style>
+  :root{
+    --navy:#25324A; --navy-deep:#182133; --cream:#FBF7EF; --sand:#F0E6D2;
+    --terra:#D98E5A; --sea:#5C8A8A; --ink:#1F2430; --muted:#6B6459;
+    --line:rgba(37,50,74,.16); --card:#FFFFFF; --ok:#2F7D6B; --warn:#C2603E;
+    --shadow:0 10px 30px rgba(24,33,51,.10);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0; padding:0; height:100%;}
+  body{
+    background:radial-gradient(120% 90% at 50% 0%, #FFFDF8 0%, var(--cream) 45%, #EFE7D9 100%);
+    color:var(--ink);
+    font-family:"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
+    line-height:1.45; overflow:hidden;
+  }
+  #app{
+    position:relative; width:100%; max-width:520px; height:100%; margin:0 auto;
+    display:flex; flex-direction:column; overflow:hidden;
+    background:transparent;
+  }
+  .screen{position:absolute; inset:0; display:flex; flex-direction:column; overflow:hidden;}
+  .screen.hidden{display:none;}
+  .scroll{flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:18px 18px 28px;}
+  .topbar{display:flex; align-items:center; gap:6px; padding:14px 12px 6px;}
+  .topbar .title{flex:1; font-weight:700; font-size:16px;}
+  .iconbtn{
+    border:0; background:rgba(37,50,74,.06); color:var(--navy); width:40px; height:40px;
+    border-radius:14px; font-size:18px; display:flex; align-items:center; justify-content:center; cursor:pointer;
+  }
+  .iconbtn:active{transform:scale(.96);}
+  .brand{font-size:26px; font-weight:800; letter-spacing:-.4px; color:var(--navy);}
+  .tagline{font-size:13px; color:var(--muted); margin-top:2px;}
+  .badge{
+    display:inline-flex; align-items:center; gap:4px; font-size:11.5px; font-weight:700;
+    padding:4px 8px; border-radius:8px; background:rgba(92,138,138,.14); color:var(--sea);
+  }
+  .badge.terra{background:rgba(217,142,90,.16); color:#B06B37;}
+  .badge.navy{background:rgba(37,50,74,.10); color:var(--navy);}
+  .dots{display:flex; gap:6px; align-items:center;}
+  .dot{width:8px; height:8px; border-radius:8px; background:rgba(37,50,74,.18);}
+  .dot.on{width:22px; background:var(--navy);}
+  .card{
+    background:var(--card); border:1px solid var(--line); border-radius:20px;
+    padding:16px; margin-bottom:12px; box-shadow:var(--shadow);
+  }
+  .card h2{font-size:15px; margin:0 0 4px; color:var(--ink);}
+  .card .sub{font-size:12.5px; color:var(--muted); margin:0 0 12px;}
+  .chips{display:flex; flex-wrap:wrap; gap:8px;}
+  .chip{
+    border:1px solid transparent; background:#F6F1E7; color:var(--ink); font-size:14px; font-weight:600;
+    padding:10px 14px; border-radius:14px; cursor:pointer; transition:.15s; font-family:inherit;
+  }
+  .chip.on{background:var(--navy); color:#fff;}
+  .chip.ghost{background:#fff; border-color:var(--line);}
+  .chip.ghost.on{background:var(--navy); color:#fff; border-color:transparent;}
+  .chip:active{transform:scale(.97);}
+  .row{display:flex; align-items:center; gap:10px;}
+  .grow{flex:1;}
+  .toggle-row{display:flex; align-items:center; gap:10px; padding:8px 0; border-top:1px dashed var(--line);}
+  .toggle-row:first-of-type{border-top:0;}
+  .toggle-row .t{font-weight:700; font-size:14.5px;}
+  .toggle-row .c{font-size:12px; color:var(--muted);}
+  .switch{
+    width:52px; height:30px; border-radius:20px; background:#DCD3C4; border:0; position:relative;
+    cursor:pointer; transition:.18s; flex:none;
+  }
+  .switch::after{
+    content:""; position:absolute; top:3px; left:3px; width:24px; height:24px; border-radius:50%;
+    background:#fff; box-shadow:0 2px 6px rgba(0,0,0,.18); transition:.18s;
+  }
+  .switch.on{background:var(--navy);}
+  .switch.on::after{left:25px;}
+  .primary{
+    width:100%; border:0; background:var(--navy); color:#fff; font-size:19px; font-weight:800;
+    padding:18px; border-radius:18px; cursor:pointer; font-family:inherit; letter-spacing:.2px;
+    box-shadow:0 12px 24px rgba(37,50,74,.22);
+  }
+  .primary:active{transform:translateY(1px);}
+  .ghost-btn{
+    border:1px solid var(--line); background:#fff; color:var(--navy); font-weight:700;
+    padding:14px; border-radius:16px; width:100%; cursor:pointer; font-size:15px; font-family:inherit;
+  }
+  .linkbtn{border:0; background:none; color:var(--muted); font-size:13px; text-decoration:underline; cursor:pointer; font-family:inherit;}
+  .note{font-size:11.5px; color:var(--muted); text-align:center; margin-top:10px;}
+  /* ---- player ---- */
+  #screenPlayer{background:#0B0E14; color:#fff;}
+  .stage{
+    position:relative; flex:1; min-height:0; overflow:hidden; display:flex; align-items:center; justify-content:center;
+    background:linear-gradient(160deg,#1B2740,#2C3E5C 45%,#5C7C8C);
+  }
+  .stage.audio{background:linear-gradient(160deg,#2A2233,#3E3350 50%,#6B5B4E);}
+  .stage::before{
+    content:""; position:absolute; inset:-25%;
+    background:radial-gradient(circle at 30% 30%, rgba(255,236,205,.35), transparent 45%),
+               radial-gradient(circle at 70% 65%, rgba(122,196,204,.30), transparent 50%);
+    animation:drift 18s ease-in-out infinite alternate;
+  }
+  @keyframes drift{ from{transform:translate3d(-3%,-2%,0) scale(1.05);} to{transform:translate3d(4%,3%,0) scale(1.12);} }
+  .stage .center{position:relative; text-align:center; padding:20px;}
+  .stage .center .label{font-size:13px; letter-spacing:2px; text-transform:uppercase; opacity:.7;}
+  .stage .center .big{font-size:40px; font-weight:800; letter-spacing:-1px; margin:6px 0;}
+  .stage .center .small{font-size:12.5px; opacity:.72;}
+  .pauseveil{
+    position:absolute; inset:0; background:rgba(6,8,12,.5); display:flex; align-items:center; justify-content:center;
+    opacity:0; pointer-events:none; transition:.25s; backdrop-filter:blur(2px);
+  }
+  .pauseveil.show{opacity:1;}
+  .pauseveil .badge{background:rgba(255,255,255,.16); color:#fff;}
+  .player-controls{padding:14px 18px 22px; background:#0B0E14;}
+  .pbar{height:6px; border-radius:4px; background:rgba(255,255,255,.18); overflow:hidden;}
+  .pbar > i{display:block; height:100%; width:0%; background:var(--terra); border-radius:4px; transition:width .2s linear;}
+  .ptimes{display:flex; justify-content:space-between; font-size:12px; opacity:.7; margin-top:6px;}
+  .prow{display:flex; align-items:center; gap:14px; margin-top:12px;}
+  .playbtn{
+    width:64px; height:64px; border-radius:50%; border:0; background:rgba(255,255,255,.14); color:#fff;
+    font-size:24px; cursor:pointer; flex:none;
+  }
+  .pmeta .t1{font-size:16px; font-weight:700;}
+  .pmeta .t2{font-size:12.5px; opacity:.65; margin-top:2px;}
+  .holdtag{margin-top:10px; font-size:11.5px; opacity:.55;}
+  /* ---- overlay / mission ---- */
+  .overlay{
+    position:absolute; inset:0; background:rgba(10,14,22,.62); display:flex; align-items:center; justify-content:center;
+    padding:16px; z-index:50; backdrop-filter:blur(3px);
+  }
+  .overlay.hidden{display:none;}
+  .modal{
+    width:100%; max-width:440px; max-height:92%; overflow-y:auto; background:var(--cream);
+    border-radius:26px; padding:18px; box-shadow:0 24px 60px rgba(0,0,0,.35);
+    animation:pop .22s ease-out;
+  }
+  @keyframes pop{from{transform:scale(.95); opacity:0;} to{transform:scale(1); opacity:1;}}
+  .modal .head{display:flex; align-items:center; gap:8px;}
+  .modal .timer{margin-left:auto; font-weight:800; color:var(--navy); font-size:15px;}
+  .cdbar{height:6px; border-radius:4px; background:rgba(37,50,74,.12); overflow:hidden; margin:10px 0 14px;}
+  .cdbar > i{display:block; height:100%; background:var(--terra); width:100%; transition:width 1s linear;}
+  .q{font-size:20px; font-weight:800; line-height:1.35; margin:0 0 14px; color:var(--ink);}
+  .answers{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  .answer{
+    border:0; background:var(--sand); color:var(--navy-deep); font-size:20px; font-weight:800;
+    padding:22px 8px; border-radius:18px; cursor:pointer; font-family:inherit;
+  }
+  .answer:active{transform:scale(.98);}
+  .answer.right{background:#CFE7DF; color:var(--ok);}
+  .answer.wrong{background:#F5D9CE; color:var(--warn);}
+  .feedback{font-size:13.5px; margin-top:12px; min-height:20px; color:var(--muted); font-weight:600;}
+  .feedback.ok{color:var(--ok);}
+  .modal .foot{display:flex; align-items:center; gap:8px; margin-top:14px;}
+  .mic{
+    width:54px; height:54px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+    background:#EDE5D6; font-size:22px; flex:none; position:relative;
+  }
+  .mic.live{background:var(--terra); color:#fff;}
+  .mic.live::after{
+    content:""; position:absolute; inset:-6px; border-radius:50%; border:2px solid rgba(217,142,90,.55);
+    animation:pulse 1.4s ease-out infinite;
+  }
+  @keyframes pulse{0%{transform:scale(.95); opacity:.9;}100%{transform:scale(1.25); opacity:0;}}
+  .voicemsg{font-size:13px; color:var(--muted);}
+  .diag{font-size:11.5px; color:var(--muted); margin-top:8px; display:none;}
+  .diag.show{display:block;}
+  .diag div{padding:2px 0;}
+  #traceWrap{position:relative; border-radius:18px; overflow:hidden; background:#F4EEE2; border:1px solid var(--line);}
+  #traceCanvas{display:block; width:100%; height:220px; touch-action:none; cursor:crosshair;}
+  .tracehint{position:absolute; top:8px; left:0; right:0; text-align:center; font-size:11.5px; color:var(--muted); pointer-events:none;}
+  /* ---- guardian ---- */
+  .pin-dots{display:flex; gap:14px; justify-content:center; margin:18px 0 6px;}
+  .pin-dots i{width:18px; height:18px; border-radius:50%; background:#E4DACA; display:block;}
+  .pin-dots i.on{background:var(--navy);}
+  .keypad{display:grid; grid-template-columns:repeat(3,1fr); gap:10px; max-width:300px; margin:16px auto 0;}
+  .key{
+    border:0; background:#fff; border-radius:18px; height:64px; font-size:24px; font-weight:700; color:var(--navy);
+    cursor:pointer; box-shadow:0 2px 8px rgba(24,33,51,.06); font-family:inherit;
+  }
+  .key.blank{background:transparent; box-shadow:none; pointer-events:none;}
+  .key:active{transform:scale(.97);}
+  .pinnerr{text-align:center; color:var(--warn); font-size:12.5px; min-height:18px; margin-top:8px; font-weight:600;}
+  .tabs{display:flex; gap:6px; padding:8px 18px 0;}
+  .tab{
+    flex:1; border:0; background:none; padding:12px 6px; font-size:15px; font-weight:700; color:var(--muted);
+    border-bottom:2px solid transparent; cursor:pointer; font-family:inherit;
+  }
+  .tab.on{color:var(--navy); border-bottom-color:var(--navy);}
+  .stat-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:8px;}
+  .stat{background:#fff; border-radius:14px; padding:10px; border:1px solid var(--line);}
+  .stat .l{font-size:11px; color:var(--muted);}
+  .stat .v{font-size:20px; font-weight:800; color:var(--navy);}
+  .listrow{display:flex; align-items:center; gap:8px; font-size:12.5px; padding:7px 0; border-bottom:1px dashed var(--line);}
+  .listrow:last-child{border-bottom:0;}
+  .listrow .muted{color:var(--muted);}
+  /* ---- toast / dialog ---- */
+  .tin{width:100%; padding:10px 12px; border-radius:12px; border:1px solid var(--line); background:#fff; font-family:inherit; font-size:13px; color:var(--ink); margin-top:8px;}
+  .filein{display:block; width:100%; margin-top:8px; font-size:12px; color:var(--muted);}
+  .notice{position:absolute; inset:0; z-index:100; display:none; align-items:center; justify-content:center; padding:26px; text-align:center; background:linear-gradient(160deg,#FFF3E2,#F6DFC4); color:#3A2A1C;}
+  .notice.on{display:flex; animation:ntin .18s ease;}
+  .notice.warn{background:linear-gradient(160deg,#3B2E26,#6B4A35); color:#FFF6EC;}
+  @keyframes ntin{from{opacity:0; transform:scale(.97);}to{opacity:1; transform:none;}}
+  .nt-k{font-size:11px; font-weight:800; letter-spacing:.10em; color:#9A7A55; margin-bottom:12px;}
+  .notice.warn .nt-k{color:#FFD9AE;}
+  .nt-emoji{font-size:86px; line-height:1;}
+  .nt-photo{width:100%; max-width:230px; max-height:200px; object-fit:cover; border-radius:20px;}
+  .nt-video{width:100%; max-width:240px; max-height:190px; border-radius:20px; background:#000;}
+  .nt-text{font-size:23px; font-weight:800; letter-spacing:-.04em; line-height:1.35; margin-top:14px;}
+  .notice.warn .nt-text{font-size:20px;}
+  .nt-detail{font-size:11.5px; line-height:1.6; color:#8A6642; margin-top:10px;}
+  .notice.warn .nt-detail{color:#FFDFC4;}
+  .nt-foot{font-size:10px; color:#A98763; margin-top:12px;}
+  .notice.warn .nt-foot{color:#E8BE97;}
+  #toast{
+    position:absolute; left:50%; bottom:104px; transform:translate(-50%,20px); background:rgba(24,33,51,.94);
+    color:#fff; font-size:13px; font-weight:600; padding:11px 16px; border-radius:14px; opacity:0;
+    pointer-events:none; transition:.25s; z-index:90; max-width:86%; text-align:center;
+  }
+  #toast.show{opacity:1; transform:translate(-50%,0);}
+  .sheet{
+    position:absolute; inset:0; background:rgba(10,14,22,.55); display:flex; align-items:center; justify-content:center;
+    padding:18px; z-index:80;
+  }
+  .sheet.hidden{display:none;}
+  .sheet .body{background:#fff; border-radius:22px; padding:20px; max-width:420px; max-height:80%; overflow-y:auto;}
+  .sheet h3{margin:0 0 10px; font-size:17px;}
+  .sheet p{font-size:13px; color:#433E37; margin:0 0 10px;}
+  .sheet .actions{display:flex; gap:8px; justify-content:flex-end; margin-top:8px;}
+  .sheet .actions button{border:0; background:none; color:var(--navy); font-weight:700; font-size:14px; padding:10px; cursor:pointer; font-family:inherit;}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ============ 화면 1: 3탭 시작 ============ -->
+  <section id="screenStart" class="screen">
+    <div class="scroll">
+      <div class="row" style="align-items:flex-start;">
+        <div class="grow">
+          <div class="brand">기억의 습작</div>
+          <div class="tagline">한 장면, 한 번의 미션 · 체험용 프로토타입</div>
+        </div>
+        <button class="iconbtn" onclick="openSheet('sheetSource')" title="출처·정보">⋯</button>
+        <button class="iconbtn" onclick="openGuardian()" title="보호자">🔒</button>
+      </div>
+
+      <div class="row" style="margin:18px 0 14px;">
+        <div class="dots"><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span></div>
+        <span style="font-size:12px; color:var(--muted);">1분이면 시작해요</span>
+      </div>
+
+      <div class="card">
+        <h2>① 영상 · 음원 고르기</h2>
+        <p class="sub">폰에 있는 파일을 고르거나, 앱에 든 샘플로 바로 시작하세요.</p>
+        <div class="chips" style="margin-bottom:10px;">
+          <button class="chip on" id="modeVideo" onclick="setMode('video')">영상</button>
+          <button class="chip" id="modeAudio" onclick="setMode('audio')">음원</button>
+        </div>
+        <div class="chips" style="margin-bottom:10px;">
+          <button class="chip ghost" onclick="pickFile()">폰에서 파일 고르기</button>
+          <button class="chip ghost" id="sampleChip" onclick="useSample()">샘플로 시작</button>
+        </div>
+        <div style="font-size:12px; color:var(--muted);" id="sourceLabel">샘플: sample_video_1.mp4 (앱에 포함된 예시)</div>
+        <input type="file" id="fileInput" accept="video/*,audio/*" style="display:none">
+      </div>
+
+      <div class="card">
+        <h2>② 테마 고르기</h2>
+        <p class="sub">미션 낱말의 숲이 바뀝니다. 네 가지 중 하나.</p>
+        <div class="chips" id="themeChips"></div>
+      </div>
+
+      <div class="card">
+        <h2>프리셋</h2>
+        <p class="sub">한 번 누르면 간격·홀딩·출력이 함께 바뀝니다.</p>
+        <div class="chips" id="presetChips" style="margin-bottom:12px;"></div>
+        <div class="toggle-row">
+          <div class="grow">
+            <div class="t">미션</div>
+            <div class="c" id="missionCap">켜짐 · 잠깐 멈추고 한 문제</div>
+          </div>
+          <button class="switch on" id="swMission" onclick="toggleSwitch('mission')"></button>
+        </div>
+        <div class="toggle-row">
+          <div class="grow">
+            <div class="t">홀딩</div>
+            <div class="c" id="holdCap">켜짐 · 미션 동안 남의 화면 잠금</div>
+          </div>
+          <button class="switch on" id="swHold" onclick="toggleSwitch('hold')"></button>
+        </div>
+      </div>
+
+      <button class="primary" onclick="startPlayback()">③ 시작하기</button>
+      <button class="ghost-btn" id="lastBtn" style="margin-top:10px; display:none;" onclick="startPlayback()">지난번 그대로 시작</button>
+      <button class="linkbtn" style="width:100%; margin-top:14px;" onclick="openSheet('sheetSource')">출처 · 정보</button>
+      <div class="note">서버 없이 기기 안에서만 동작합니다 · 광고·분석 없음<br>이 화면은 체험용이라 실제 영상 대신 재생을 흉내 냅니다(5초마다 미션).</div>
+    </div>
+  </section>
+
+  <!-- ============ 화면 2: 재생 ============ -->
+  <section id="screenPlayer" class="screen hidden">
+    <div class="topbar" style="padding-bottom:10px;">
+      <button class="iconbtn" style="background:rgba(255,255,255,.12); color:#fff;" onclick="askExit()">✕</button>
+      <div class="title" id="playerTitle" style="color:#fff;">내 영상</div>
+      <button class="iconbtn" style="background:rgba(255,255,255,.12); color:#fff;" onclick="openGuardian()">🔒</button>
+    </div>
+    <div class="stage" id="stage">
+      <div class="pauseveil" id="pauseveil"><span class="badge">잠깐 멈춤</span></div>
+      <div class="center">
+        <div class="label" id="stageLabel">VIDEO</div>
+        <div class="big" id="stageBig">05</div>
+        <div class="small" id="stageSmall">샘플 영상 · 재생 중</div>
+      </div>
+    </div>
+    <div class="player-controls">
+      <div class="pbar"><i id="pfill"></i></div>
+      <div class="ptimes"><span id="ptime">00:00</span><span id="pdur">05:00</span></div>
+      <div class="prow">
+        <button class="playbtn" id="playBtn" onclick="togglePlay()">❚❚</button>
+        <div class="pmeta grow">
+          <div class="t1" id="pstate">재생 중</div>
+          <div class="t2" id="pnext">다음 미션까지 5초</div>
+        </div>
+      </div>
+      <div class="holdtag" id="holdtag">체험용 간격 5초 · 실제 앱은 영상 5분 / 음원 10분</div>
+    </div>
+  </section>
+
+  <!-- ============ 화면 3: 보호자 ============ -->
+  <section id="screenGuardian" class="screen hidden">
+    <div class="topbar">
+      <button class="iconbtn" onclick="closeGuardian()">←</button>
+      <div class="title">보호자 화면</div>
+      <button class="linkbtn" onclick="openSheet('sheetPrivacy')">개인정보</button>
+    </div>
+
+    <div id="pinGate" class="scroll">
+      <div style="text-align:center; margin-top:12px;">
+        <div style="font-size:24px; font-weight:800; color:var(--navy);">보호자 PIN</div>
+        <div style="font-size:13px; color:var(--muted); margin-top:4px;">체험용 PIN 은 <b>0000</b> 입니다.</div>
+        <div class="pin-dots" id="pinDots"><i></i><i></i><i></i><i></i></div>
+        <div class="pinnerr" id="pinErr"></div>
+        <div class="keypad" id="keypad"></div>
+      </div>
+    </div>
+
+    <div id="guardBody" class="hidden" style="display:flex; flex-direction:column; flex:1; min-height:0;">
+      <div class="tabs">
+        <button class="tab on" id="tabSettings" onclick="guardTab('settings')">설정</button>
+        <button class="tab" id="tabReport" onclick="guardTab('report')">리포트</button>
+      </div>
+      <div class="scroll" id="guardContent"></div>
+    </div>
+  </section>
+
+  <!-- ============ 미션 오버레이 ============ -->
+  <div class="overlay hidden" id="missionOverlay">
+    <div class="modal" id="missionModal">
+      <div class="head">
+        <span class="badge navy" id="missionNo">미션 1</span>
+        <span class="badge terra" id="missionType">터치</span>
+        <span class="timer" id="missionTimer">8초</span>
+      </div>
+      <div class="cdbar"><i id="missionCd"></i></div>
+      <p class="q" id="missionQ">질문</p>
+      <div id="missionBody"></div>
+      <div class="feedback" id="missionFeedback"></div>
+      <div class="foot" id="missionFoot"></div>
+    </div>
+  </div>
+
+  <!-- ============ 잔소리 · 사용 시간 경고 (전체 화면 순간 표시) ============ -->
+  <div class="notice" id="ovNotice" role="dialog" aria-label="보호자 알림">
+    <div>
+      <div class="nt-k" id="ntKick">엄마의 한마디</div>
+      <div id="ntMedia"></div>
+      <div class="nt-text" id="ntText">숙제는 했니?</div>
+      <div class="nt-detail" id="ntDetail"></div>
+      <div class="nt-foot" id="ntFoot">잠깐 보고 그대로 이어져요</div>
+    </div>
+  </div>
+
+  <!-- ============ 시트(출처·정보 / 정책 / 종료 확인) ============ -->
+  <div class="sheet hidden" id="sheetSource">
+    <div class="body">
+      <h3>출처 · 정보</h3>
+      <p><b>《기억의 습작》 1차 무료 베타 체험판</b><br>패키지명 com.geoksubjak.beta · 기획 권오현</p>
+      <p>· 이 파일은 빌드 없이 눌러 보는 단일 HTML 체험판입니다. 영상·음원 재생은 흉내 내고, 미션·홀딩·이어보기·보호자 리포트는 실제로 동작합니다.</p>
+      <p>· 미션 30문항은 앱에 들어가는 씨앗 데이터(mission.json)를 그대로 넣었습니다.</p>
+      <p>· 서버·계정·광고·분석 없음. 아무것도 밖으로 보내지 않습니다.</p>
+      <p>· 개인정보처리방침 초안 1장은 보호자 화면에서 볼 수 있습니다.</p>
+      <div class="actions">
+        <button onclick="openSheet('sheetPrivacy')">개인정보처리방침</button>
+        <button onclick="closeSheet('sheetSource')">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="sheet hidden" id="sheetPrivacy">
+    <div class="body">
+      <h3>개인정보처리방침 (1차 베타)</h3>
+      <p><b>1. 수집하는 정보</b> — 없습니다. 회원가입·로그인·서버·광고·분석 도구를 쓰지 않습니다.</p>
+      <p><b>2. 기기 안에만 남는 것</b> — 설정, 미션 정답 여부·응답 시간, 재생 시간. 브라우저 체험판은 localStorage 에만 저장되고, 지우면 사라집니다.</p>
+      <p><b>3. 마이크</b> — 음성 미션에서만 쓰고 저장하지 않습니다. 기기 내 인식을 우선하고, 안 되면 보기 4개로 답합니다.</p>
+      <p><b>4. 아동</b> — 만 5~9세 대상이지만 이름·생년월일·연락처·위치를 받지 않습니다. 보호자 화면은 PIN 으로 잠급니다.</p>
+      <p><b>5. 보호자 권리</b> — 기록은 보호자 화면에서 보고 CSV 로 내려받을 수 있습니다.</p>
+      <p style="font-size:12px;">※ 이 앱은 개인정보를 수집하지 않으므로 법정대리인 동의 절차를 두지 않습니다.</p>
+      <div class="actions"><button onclick="closeSheet('sheetPrivacy')">닫기</button></div>
+    </div>
+  </div>
+
+  <div class="sheet hidden" id="sheetExit">
+    <div class="body">
+      <h3>그만 볼까요?</h3>
+      <p>지금 닫으면 멈춘 곳을 저장하고 시작 화면으로 돌아갑니다.</p>
+      <div class="actions">
+        <button onclick="closeSheet('sheetExit')">계속 보기</button>
+        <button onclick="exitPlayback()" style="color:var(--warn);">그만 보기</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+</div>
+
+<script>
+"use strict";
+const DATA = /* 미션 30문항 — assets/missions.json 과 같은 데이터 */
+{
+ "version": 2,
+ "parts": [
+  {
+   "part": 1,
+   "groups": [
+    {
+     "key": "hangul",
+     "label": "한글",
+     "theme_hint": "theme_hangul"
+    },
+    {
+     "key": "word",
+     "label": "한글 낱말",
+     "theme_hint": null
+    }
+   ]
+  }
+ ],
+ "themes": [
+  {
+   "key": "theme_animal",
+   "label": "동물"
+  },
+  {
+   "key": "theme_life",
+   "label": "자연·생활"
+  },
+  {
+   "key": "theme_hangul",
+   "label": "가정·한글"
+  },
+  {
+   "key": "theme_vehicle",
+   "label": "탈것·놀이"
+  }
+ ],
+ "missions": [
+  {
+   "id": "tap-001",
+   "part": 1,
+   "category": "word",
+   "theme": "theme_animal",
+   "type": "tap",
+   "origin": "seed",
+   "channel": "both",
+   "question": "코가 길고 귀가 큰 동물은 무엇일까요?",
+   "tts_text": "코가 길고 귀가 큰 동물은 무엇일까요?",
+   "choices": [
+    "코끼리",
+    "토끼",
+    "고양이",
+    "개구리"
+   ],
+   "answer": 0,
+   "time_limit_sec": 8
+  },
+  {
+   "id": "tap-002",
+   "part": 1,
+   "category": "word",
+   "theme": "theme_animal",
+   "type": "tap",
+   "origin": "seed",
+   "channel": "both",
+   "question": "야옹 하고 우는 동물은 무엇일까요?",
+   "tts_text": "야옹 하고 우는 동물은 무엇일까요?",
+   "choices": [
+    "강아지",
+    "고양이",
+    "소",
+    "닭"
+   ],
+   "answer": 1,
+   "time_limit_sec": 8
+  },
+  {
+   "id": "tap-003",
+   "part": 1,
+   "category": "word",
+   "theme": "theme_animal",
+   "type": "tap",
+   "origin": "seed",
+   "channel": "both",
+   "question": "하늘을 날아다니는 동물은 무엇일까요?",
+   "tts_text": "하늘을 날아다니는 동물은 무엇일까요?",
+   "choices": [
+    "비둘기",
+    "거북이",
+    "돼지",
+    "물고기"
+   ],
+   "answer": 0,
+   "time_limit_sec": 8
+  },
+  {
+   "id": "trace-004",
+   "part": 1,
+   "category": "word",
+   "theme": "theme_animal",
+   "type": "trace",
+   "origin": "seed",
+   "channel": "both",
+   "question": "토끼를 따라 써 보세요.",
+   "tts_text": "토끼. 따라 써 보세요.",
+   "answer": "토끼",
+   "guide": "토끼",
+   "time_limit_sec": 10
+  },
+  {
+   "id": "trace-005",
+   "part": 1,
+   "category": "word",
+   "theme": "theme_animal",
+   "type": "trace",
+   "origin": "seed",
+   "channel": "both",
+   "question": "곰을 따라 써 보세요.",
+   "tts_text": "곰. 따라 써 보세요.",
+   "answer": "곰",
+   "guide": "곰",
+   "time_limit_sec": 8
+  },
+  {
+   "id": "voice-006",
+   "part": 1,
+   "category": "word",
+   "theme": "theme_animal",
+   "type": "voice",
+   "origin": "seed",
+   "channel": "both",
+   "question": "사자는 무엇을 먹고 살까요?",
+   "tts_text": "사자는 무엇을 먹고 살까요?",
+   "choices": [
+    "고기",
+    "풀",
+    "나무",
+    "돌"
+   ],
+   "answer": "고기",
+   "accept": [
+    "고기",
+    "고기를",
+    "고기요"
+   ],
+   "fallback": "tap",
+   "time_limit_sec": 7
+  },
+  {
+   "id": "voice-007",
+   "part": 1,
+   "category": "word",
+   "theme": "theme_animal",
+   "type": "voice",
+   "origin": "seed",
+   "channel": "both",
+   "question": "병아리는 어떤 동물의 아기일까요?",
+   "tts_text": "병아리는 어떤 동물의 아기일까요?",
+   "choices": [
+    "닭",
+    "소",
+    "말",
+    "개"
+   ],
+   "answer": "닭",
+   "accept": [
+    "닭",
+    "닭이",
+    "닭이요"
+   ],
+   "fallback": "tap",
+   "time_limit_sec": 7
+  },
+  {
+   "id": "tap-008",
+   "part": 1,
+   "category": "word",
+   "theme": "theme_life",
+   "type": "tap",
+   "origin": "seed",
+   "channel": "both",
+   "question": "손을 씻을 때 쓰는 것은 무엇일까요?",
+   "tts_text": "손을 씻을 때 쓰는 것은 무엇일까요?",
+   "choices": [
+    "비누",
+    "연필",
+    "신발",
+    "책"
+   ],
+   "answer": 0,
+   "time_limit_sec": 8
+  },
+  {
+   "id": "tap-009",
+   "part": 1,
+   "category": "word",
+   "theme": "theme_life",
+   "type": "tap",
+   "origin": "seed",
+   "channel": "both",
+   "question": "비가 올 때 쓰는 것은 무엇일까요?",
+   "tts_text": "비가 올 때 쓰는 것은 무엇일까요?",
+   "choices": [
+    "우산",
+    "부채",
+    "모자",
+    "수건"
+   ],
+   "answer": 0,
+   "time_limit_sec": 8
+  },
+  {
+   "id": "tap-010",
+   "part": 1,
+   "category": "word",
+   "theme": "theme_life",
+   "type": "tap",
+   "origin": "seed",
+   "channel": "both",
+   "question": "밥을 먹을 때 쓰는 것은 무엇일까요?",
+   "tts_text": "밥을 먹을 때 쓰는 것은 무엇일까요?",
+   "choices": [
+    "숟가락",
+    "가위",
+    "빗",
+    "크레용"
+   ],
+   "answer": 0,
+   "time_limit_sec": 8
+  },
+  {
+   "id": "trace-011",
+   "part": 1,
+   "category": "word",
+   "theme": "theme_life",
+   "type": "trace",
+   "origin": "seed",
+   "channel": "both",
+   "question": "밥을 따라 써 보세요.",
+   "tts_text": "밥. 따라 써 보세요.",
+   "answer": "밥",
+   "guide": "밥",
+   "time_limit_sec": 8
+  },
+  {
+   "id": "trace-012",
+   "part": 1,
+   "category": "word",
+   "theme": "theme_life",
+   "type": "trace",
+   "origin": "seed",
+   "channel": "both",
+   "question": "물을 따라 써 보세요.",
+   "tts_text": "물. 따라 써 보세요.",
+   "answer": "물",
+   "guide": "물",
+   "time_limit_sec": 8
+  },
+  {
+   "id": "voice-013",
+   "part": 1,
+   "category": "word",
+   "theme": "theme_life",
+   "type": "voice",
+   "origin": "seed",
+   "channel": "both",
+   "question": "물을 마실 때 쓰는 그릇은 무엇일까요?",
+   "tts_text": "물을 마실 때 쓰는 그릇은 무엇일까요?",
+   "choices": [
+    "컵",
+    "접시",
+    "냄비",
+    "빗자루"
+   ],
+   "answer": "컵",
+   "accept": [
+    "컵",
+    "컵이",
+    "컵이요"
+   ],
+   "fallback": "tap",
+   "time_limit_sec": 7
+  },
+  {
+   "id": "voice-014",
+   "part": 1,
+   "category": "word",
+   "theme": "theme_life",
+   "type": "voice",
+   "origin": "seed",
+   "channel": "both",
+   "question": "겨울에 입는 옷은 무엇일까요?",
+   "tts_text": "겨울에 입는 옷은 무엇일까요?",
+   "choices": [
+    "외투",
+    "반바지",
+    "수영복",
+    "슬리퍼"
+   ],
+   "answer": "외투",
+   "accept": [
+    "외투",
+    "외투요",
+    "코트"
+   ],
+   "fallback": "tap",
+   "time_limit_sec": 7
+  },
+  {
+   "id": "voice-015",
+   "part": 1,
+   "category": "word",
+   "theme": "theme_life",
+   "type": "voice",
+   "origin": "seed",
+   "channel": "both",
+   "question": "이를 닦을 때 쓰는 것은 무엇일까요?",
+   "tts_text": "이를 닦을 때 쓰는 것은 무엇일까요?",
+   "choices": [
+    "칫솔",
+    "빗",
+    "수건",
+    "숟가락"
+   ],
+   "answer": "칫솔",
+   "accept": [
+    "칫솔",
+    "칫솔이",
+    "칫솔이요"
+   ],
+   "fallback": "tap",
+   "time_limit_sec": 7
+  },
+  {
+   "id": "tap-016",
+   "part": 1,
+   "category": "hangul",
+   "theme": "theme_hangul",
+   "type": "tap",
+   "origin": "seed",
+   "channel": "both",
+   "question": "ㄱ으로 시작하는 낱말은 무엇일까요?",
+   "tts_text": "기역으로 시작하는 낱말은 무엇일까요?",
+   "choices": [
+    "가방",
+    "나비",
+    "다리",
+    "모자"
+   ],
+   "answer": 0,
+   "time_limit_sec": 8
+  },
+  {
+   "id": "tap-017",
+   "part": 1,
+   "category": "hangul",
+   "theme": "theme_hangul",
+   "type": "tap",
+   "origin": "seed",
+   "channel": "both",
+   "question": "아 소리가 들어 있는 낱말은 무엇일까요?",
+   "tts_text": "아 소리가 들어 있는 낱말은 무엇일까요?",
+   "choices": [
+    "아기",
+    "오리",
+    "우유",
+    "이불"
+   ],
+   "answer": 0,
+   "time_limit_sec": 8
+  },
+  {
+   "id": "trace-018",
+   "part": 1,
+   "category": "hangul",
+   "theme": "theme_hangul",
+   "type": "trace",
+   "origin": "seed",
+   "channel": "both",
+   "question": "가를 따라 써 보세요.",
+   "tts_text": "가. 따라 써 보세요.",
+   "answer": "가",
+   "guide": "가",
+   "time_limit_sec": 8
+  },
+  {
+   "id": "trace-019",
+   "part": 1,
+   "category": "hangul",
+   "theme": "theme_hangul",
+   "type": "trace",
+   "origin": "seed",
+   "channel": "both",
+   "question": "나를 따라 써 보세요.",
+   "tts_text": "나. 따라 써 보세요.",
+   "answer": "나",
+   "guide": "나",
+   "time_limit_sec": 8
+  },
+  {
+   "id": "trace-020",
+   "part": 1,
+   "category": "hangul",
+   "theme": "theme_hangul",
+   "type": "trace",
+   "origin": "seed",
+   "channel": "both",
+   "question": "다를 따라 써 보세요.",
+   "tts_text": "다. 따라 써 보세요.",
+   "answer": "다",
+   "guide": "다",
+   "time_limit_sec": 8
+  },
+  {
+   "id": "voice-021",
+   "part": 1,
+   "category": "hangul",
+   "theme": "theme_hangul",
+   "type": "voice",
+   "origin": "seed",
+   "channel": "both",
+   "question": "사과의 첫 글자는 무엇일까요?",
+   "tts_text": "사과의 첫 글자는 무엇일까요?",
+   "choices": [
+    "사",
+    "과",
+    "아",
+    "고"
+   ],
+   "answer": "사",
+   "accept": [
+    "사",
+    "사요",
+    "사글자"
+   ],
+   "fallback": "tap",
+   "time_limit_sec": 7
+  },
+  {
+   "id": "voice-022",
+   "part": 1,
+   "category": "hangul",
+   "theme": "theme_hangul",
+   "type": "voice",
+   "origin": "seed",
+   "channel": "both",
+   "question": "나비의 첫소리는 무엇일까요?",
+   "tts_text": "나비의 첫소리는 무엇일까요?",
+   "choices": [
+    "나",
+    "비",
+    "바",
+    "니"
+   ],
+   "answer": "나",
+   "accept": [
+    "나",
+    "나요",
+    "나소리"
+   ],
+   "fallback": "tap",
+   "time_limit_sec": 7
+  },
+  {
+   "id": "voice-023",
+   "part": 1,
+   "category": "hangul",
+   "theme": "theme_hangul",
+   "type": "voice",
+   "origin": "seed",
+   "channel": "both",
+   "question": "바다의 첫소리는 무엇일까요?",
+   "tts_text": "바다의 첫소리는 무엇일까요?",
+   "choices": [
+    "ㅂ",
+    "ㄷ",
+    "ㅁ",
+    "ㅍ"
+   ],
+   "answer": "ㅂ",
+   "accept": [
+    "비읍",
+    "ㅂ",
+    "비읍이요"
+   ],
+   "fallback": "tap",
+   "time_limit_sec": 7
+  },
+  {
+   "id": "tap-024",
+   "part": 1,
+   "category": "word",
+   "theme": "theme_vehicle",
+   "type": "tap",
+   "origin": "seed",
+   "channel": "both",
+   "question": "바퀴가 두 개인 것은 무엇일까요?",
+   "tts_text": "바퀴가 두 개인 것은 무엇일까요?",
+   "choices": [
+    "자전거",
+    "자동차",
+    "기차",
+    "비행기"
+   ],
+   "answer": 0,
+   "time_limit_sec": 8
+  },
+  {
+   "id": "tap-025",
+   "part": 1,
+   "category": "word",
+   "theme": "theme_vehicle",
+   "type": "tap",
+   "origin": "seed",
+   "channel": "both",
+   "question": "하늘을 나는 탈것은 무엇일까요?",
+   "tts_text": "하늘을 나는 탈것은 무엇일까요?",
+   "choices": [
+    "비행기",
+    "버스",
+    "배",
+    "기차"
+   ],
+   "answer": 0,
+   "time_limit_sec": 8
+  },
+  {
+   "id": "tap-026",
+   "part": 1,
+   "category": "word",
+   "theme": "theme_vehicle",
+   "type": "tap",
+   "origin": "seed",
+   "channel": "both",
+   "question": "물 위로 다니는 탈것은 무엇일까요?",
+   "tts_text": "물 위로 다니는 탈것은 무엇일까요?",
+   "choices": [
+    "배",
+    "자전거",
+    "트럭",
+    "오토바이"
+   ],
+   "answer": 0,
+   "time_limit_sec": 8
+  },
+  {
+   "id": "trace-027",
+   "part": 1,
+   "category": "word",
+   "theme": "theme_vehicle",
+   "type": "trace",
+   "origin": "seed",
+   "channel": "both",
+   "question": "차를 따라 써 보세요.",
+   "tts_text": "차. 따라 써 보세요.",
+   "answer": "차",
+   "guide": "차",
+   "time_limit_sec": 8
+  },
+  {
+   "id": "trace-028",
+   "part": 1,
+   "category": "word",
+   "theme": "theme_vehicle",
+   "type": "trace",
+   "origin": "seed",
+   "channel": "both",
+   "question": "배를 따라 써 보세요.",
+   "tts_text": "배. 따라 써 보세요.",
+   "answer": "배",
+   "guide": "배",
+   "time_limit_sec": 8
+  },
+  {
+   "id": "voice-029",
+   "part": 1,
+   "category": "word",
+   "theme": "theme_vehicle",
+   "type": "voice",
+   "origin": "seed",
+   "channel": "both",
+   "question": "불이 빨간색이면 어떻게 해야 할까요?",
+   "tts_text": "불이 빨간색이면 어떻게 해야 할까요?",
+   "choices": [
+    "멈춘다",
+    "빨리 간다",
+    "뛴다",
+    "소리친다"
+   ],
+   "answer": "멈춘다",
+   "accept": [
+    "멈춘다",
+    "멈춰요",
+    "멈춰",
+    "서요"
+   ],
+   "fallback": "tap",
+   "time_limit_sec": 7
+  },
+  {
+   "id": "voice-030",
+   "part": 1,
+   "category": "word",
+   "theme": "theme_vehicle",
+   "type": "voice",
+   "origin": "seed",
+   "channel": "both",
+   "question": "기차는 어디로 다닐까요?",
+   "tts_text": "기차는 어디로 다닐까요?",
+   "choices": [
+    "철길",
+    "하늘",
+    "바다",
+    "들판"
+   ],
+   "answer": "철길",
+   "accept": [
+    "철길",
+    "철길이요",
+    "기찻길"
+   ],
+   "fallback": "tap",
+   "time_limit_sec": 7
+  }
+ ]
+};
+const MISSIONS = DATA.missions;
+const THEME_LABELS = {theme_animal:"동물", theme_life:"자연·생활", theme_hangul:"가정·한글", theme_vehicle:"탈것·놀이"};
+const TYPE_LABELS = {tap:"터치", trace:"따라쓰기", voice:"음성"};
+
+const S = {
+  screen:"start",
+  mode:"video",
+  theme:"theme_animal",
+  preset:"basic",
+  missionOn:true,
+  holdOn:true,
+  sourceLabel:"샘플: sample_video_1.mp4",
+  playing:false,
+  pos:0,
+  duration:300,
+  intervalSec:5,
+  nextHold:5,
+  checkpoint:0,
+  held:false,
+  mission:null,
+  missionNo:0,
+  lastFrame:0,
+  missionStartedAt:0,
+  remaining:0,
+  cdTimer:null,
+  attempts:0,
+  voiceOff:false,
+  forcedTap:false,
+  heard:"",
+  missionQueue:[],
+  watched:0,
+  log:[],
+  inPlayer:false,
+  prevScreen:"start",
+  pausedByHold:true,
+  guardUnlocked:false,
+  guardTab:"settings",
+  pin:"",
+  pinFails:0,
+  pinLockUntil:0,
+  trace:{strokes:[], guide:[], ready:false},
+  nag:{
+    on:true, intervalMin:10, durationSec:2,
+    mat:{text:true, emoji:true, photo:false, video:false},
+    text:"숙제는 했니?", emoji:"❤️", photo:null, video:null,
+    rot:0, lastAt:0, timer:null
+  },
+  usage:{
+    on:true, dailyLimitMin:60, contLimitMin:30, warnText:"오늘은 여기까지 — 눈 쉬자",
+    daySec:0, contSec:0, warnedDaily:false, nextCont:1800
+  },
+};
+
+/* ---------------- 저장/기록 ---------------- */
+function loadLog(){
+  try{
+    const raw = localStorage.getItem("gsk_log");
+    S.log = raw ? JSON.parse(raw) : [];
+  }catch(e){ S.log = []; }
+}
+function saveLog(){
+  try{ localStorage.setItem("gsk_log", JSON.stringify(S.log.slice(-300))); }catch(e){}
+}
+function todayKey(){
+  const d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+}
+
+/* ---------------- 공통 UI ---------------- */
+const $ = function(id){ return document.getElementById(id); };
+function show(screen){
+  S.screen = screen;
+  $("screenStart").classList.toggle("hidden", screen !== "start");
+  $("screenPlayer").classList.toggle("hidden", screen !== "player");
+  $("screenGuardian").classList.toggle("hidden", screen !== "guardian");
+}
+let toastTimer = null;
+function toast(msg){
+  const t = $("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 2400);
+}
+
+/* ---------------- 엄마의 잔소리 모드 · 사용 시간 경고 (1.1) ---------------- */
+const NAG_EMOJIS = ["❤️","😊","👍","💪","🌱","☀️","🌙","⭐","🍀","🐶","🧸","🎉"];
+
+function nagList(){
+  const n = S.nag, out = [];
+  if (n.mat.text && n.text.trim()) out.push("text");
+  if (n.mat.emoji) out.push("emoji");
+  if (n.mat.photo && n.photo) out.push("photo");
+  if (n.mat.video && n.video) out.push("video");
+  return out;
+}
+function noticeOpen(){ return $("ovNotice").classList.contains("on"); }
+function showNotice(kind){
+  const n = S.nag, el = $("ovNotice"), usage = kind !== "nag";
+  el.classList.toggle("warn", usage);
+  $("ntKick").textContent = usage ? "보호자 알림 · 앱 안 사용 시간" : "엄마의 한마디";
+  let mat = "text";
+  if (usage){
+    mat = n.mat.emoji ? "emoji" : "text";
+  } else {
+    const list = nagList();
+    if (!list.length) return false;
+    mat = list[n.rot % list.length]; n.rot++;
+  }
+  $("ntMedia").innerHTML =
+    mat === "emoji" ? '<div class="nt-emoji">' + n.emoji + '</div>' :
+    mat === "photo" && n.photo ? '<img class="nt-photo" src="' + n.photo + '" alt="보호자가 등록한 사진">' :
+    mat === "video" && n.video ? '<video class="nt-video" src="' + n.video + '" autoplay muted playsinline loop></video>' : "";
+  $("ntText").textContent = usage ? S.usage.warnText : n.text;
+  $("ntDetail").textContent = usage
+    ? (kind === "usage_daily"
+      ? "앱 안 사용 시간 " + Math.max(1, Math.round(S.usage.daySec / 60)) + "분 · 하루 상한 " + S.usage.dailyLimitMin + "분에 닿았어요"
+      : "앱 안에서 " + Math.max(1, Math.round(S.usage.contSec / 60)) + "분째 이어서 쓰고 있어요 · 연속 한도 " + S.usage.contLimitMin + "분")
+    : "";
+  $("ntFoot").textContent = usage ? "잠깐 쉬었다가 이어서 해요" : "잠깐 보고 그대로 이어져요";
+  if (usage && kind === 'usage_daily') S.usage.warnedDaily = true;
+  if (usage && kind === 'usage_continuous') S.usage.nextCont = S.usage.contSec + S.usage.contLimitMin * 60;
+  el.classList.add("on");
+  clearTimeout(n.timer);
+  n.timer = setTimeout(function(){ el.classList.remove("on"); }, (n.durationSec || 2) * 1000);
+  n.lastAt = performance.now();
+  return true;
+}
+/* 체험판 시간 좌표 — 실제는 분, 여기서는 1분을 1초로 줄여 보여 준다. */
+function tickNotices(dt){
+  const u = S.usage;
+  if (S.screen !== "start"){
+    const sec = dt * 60;
+    u.daySec += sec; u.contSec += sec;
+    if (u.on && !noticeOpen()){
+      const dlim = u.dailyLimitMin * 60, clim = u.contLimitMin * 60;
+      if (!u.warnedDaily && dlim > 0 && u.daySec >= dlim){ u.warnedDaily = true; showNotice("usage_daily"); }
+      else if (clim > 0 && u.contSec >= u.nextCont){ u.nextCont += clim; showNotice("usage_continuous"); }
+    }
+  } else { u.contSec = 0; u.nextCont = u.contLimitMin * 60; }
+  const n = S.nag;
+  const usingNow = (S.inPlayer || !!S.mission) && !noticeOpen();
+  if (n.on && usingNow && nagList().length){
+    if (!n.lastAt) n.lastAt = performance.now();
+    if (performance.now() - n.lastAt >= (n.intervalMin || 10) * 1000) showNotice("nag");
+  }
+  if (!usingNow) n.lastAt = performance.now();
+}
+/* 보호자 화면 제어 */
+function toggleNag(){ S.nag.on = !S.nag.on; S.nag.lastAt = performance.now(); renderGuardSettings(); toast("잔소리 모드 " + (S.nag.on ? "켜짐" : "꺼짐")); }
+function setNagInt(m){ S.nag.intervalMin = m; S.nag.lastAt = performance.now(); renderGuardSettings(); }
+function setNagDur(s){ S.nag.durationSec = s; renderGuardSettings(); }
+function toggleNagMat(k){ S.nag.mat[k] = !S.nag.mat[k]; renderGuardSettings(); }
+function setNagEmoji(x){ S.nag.emoji = x; renderGuardSettings(); }
+function saveNagText(){
+  const v = $("nagTextIn").value.trim();
+  if (!v) return;
+  S.nag.text = v; S.nag.mat.text = true; toast("잔소리 문구를 저장했습니다"); renderGuardSettings();
+}
+function nagFileChosen(input, kind){
+  const f = input.files && input.files[0]; if (!f) return;
+  S.nag[kind] = URL.createObjectURL(f); S.nag.mat[kind] = true;
+  toast((kind === "photo" ? "사진" : "영상") + "을 등록했습니다"); renderGuardSettings();
+}
+function toggleUsage(){ S.usage.on = !S.usage.on; renderGuardSettings(); toast("사용 시간 경고 " + (S.usage.on ? "켜짐" : "꺼짐")); }
+function setUsageDaily(m){ S.usage.dailyLimitMin = m; S.usage.warnedDaily = false; renderGuardSettings(); }
+function setUsageCont(m){ S.usage.contLimitMin = m; S.usage.nextCont = S.usage.contSec + m * 60; renderGuardSettings(); }
+function saveUsageText(){
+  const v = $("usageTextIn").value.trim();
+  if (!v) return;
+  S.usage.warnText = v; toast("경고 문구를 저장했습니다"); renderGuardSettings();
+}
+function openSheet(id){ $(id).classList.remove("hidden"); }
+function closeSheet(id){ $(id).classList.add("hidden"); }
+function fmt(sec){
+  sec = Math.max(0, Math.floor(sec));
+  const m = Math.floor(sec/60), s = sec%60;
+  return String(m).padStart(2,"0") + ":" + String(s).padStart(2,"0");
+}
+
+/* ---------------- 화면 1 ---------------- */
+function renderThemeChips(){
+  const box = $("themeChips");
+  box.innerHTML = "";
+  Object.keys(THEME_LABELS).forEach(function(key){
+    const b = document.createElement("button");
+    b.className = "chip" + (S.theme === key ? " on" : "");
+    b.textContent = THEME_LABELS[key];
+    b.onclick = function(){ S.theme = key; renderThemeChips(); };
+    box.appendChild(b);
+  });
+}
+function renderPresetChips(){
+  const presets = [
+    {key:"basic", label:"기본 학습"},
+    {key:"focus", label:"집중 홀딩"},
+    {key:"listen", label:"듣기 전용"}
+  ];
+  const box = $("presetChips");
+  box.innerHTML = "";
+  presets.forEach(function(p){
+    const b = document.createElement("button");
+    b.className = "chip" + (S.preset === p.key ? " on" : "");
+    b.textContent = p.label;
+    b.onclick = function(){
+      S.preset = p.key;
+      if (p.key === "listen"){ setMode("audio"); }
+      renderPresetChips();
+      toast(p.label + " 설정으로 바꿨어요");
+    };
+    box.appendChild(b);
+  });
+}
+function setMode(mode){
+  S.mode = mode;
+  $("modeVideo").classList.toggle("on", mode === "video");
+  $("modeAudio").classList.toggle("on", mode === "audio");
+  useSample();
+  $("stage").classList.toggle("audio", mode === "audio");
+}
+function useSample(){
+  $("sampleChip").classList.add("on");
+  S.sourceLabel = S.mode === "audio" ? "샘플: sample_audio_1.mp3 (앱에 포함된 예시)" : "샘플: sample_video_1.mp4 (앱에 포함된 예시)";
+  $("sourceLabel").textContent = S.sourceLabel;
+}
+function pickFile(){
+  const input = $("fileInput");
+  input.accept = S.mode === "audio" ? "audio/*" : "video/*";
+  input.click();
+}
+function toggleSwitch(which){
+  if (which === "mission"){
+    S.missionOn = !S.missionOn;
+    $("swMission").classList.toggle("on", S.missionOn);
+    $("missionCap").textContent = S.missionOn ? "켜짐 · 잠깐 멈추고 한 문제" : "꺼짐 · 그냥 재생만";
+  } else {
+    S.holdOn = !S.holdOn;
+    $("swHold").classList.toggle("on", S.holdOn);
+    $("holdCap").textContent = S.holdOn ? "켜짐 · 미션 동안 남의 화면 잠금" : "꺼짐 · 미션은 뜨고 재생도 계속";
+  }
+}
+
+/* ---------------- 화면 2 ---------------- */
+function startPlayback(){
+  S.inPlayer = true;
+  S.pos = 0;
+  S.duration = S.mode === "audio" ? 600 : 300;
+  S.nextHold = S.intervalSec;
+  S.checkpoint = 0;
+  S.held = false;
+  S.playing = true;
+  S.missionNo = 0;
+  S.missionQueue = shuffle(MISSIONS.filter(function(m){ return m.theme === S.theme; }));
+  if (S.missionQueue.length === 0) S.missionQueue = shuffle(MISSIONS.slice());
+  S.missionIndex = 0;
+  $("playerTitle").textContent = S.mode === "audio" ? "샘플 음원" : "샘플 영상";
+  $("stageLabel").textContent = S.mode === "audio" ? "AUDIO" : "VIDEO";
+  $("stage").classList.toggle("audio", S.mode === "audio");
+  $("pdur").textContent = fmt(S.duration);
+  try{ localStorage.setItem("gsk_last", JSON.stringify({mode:S.mode, theme:S.theme})); }catch(e){}
+  $("lastBtn").style.display = "block";
+  show("player");
+  toast("재생을 시작했어요 · 5초 뒤 미션이 떠요");
+}
+function shuffle(arr){
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    const t = a[i]; a[i] = a[j]; a[j] = t;
+  }
+  return a;
+}
+function togglePlay(){
+  S.playing = !S.playing;
+  renderPlayer();
+}
+function askExit(){ openSheet("sheetExit"); }
+function exitPlayback(){
+  closeSheet("sheetExit");
+  S.playing = false;
+  S.held = false;
+  S.inPlayer = false;
+  S.pos = 0;
+  show("start");
+}
+function renderPlayer(){
+  const fill = S.duration > 0 ? Math.min(100, S.pos / S.duration * 100) : 0;
+  $("pfill").style.width = fill + "%";
+  $("ptime").textContent = fmt(S.pos);
+  $("playBtn").textContent = S.playing && !S.held ? "❚❚" : "▶";
+  $("pstate").textContent = S.held ? "미션 중" : (S.playing ? "재생 중" : "멈춤");
+  $("pnext").textContent = "다음 미션까지 " + Math.max(0, Math.ceil(S.nextHold - S.pos)) + "초";
+  $("pauseveil").classList.toggle("show", S.held || !S.playing);
+  const minutesLeft = Math.max(0, Math.ceil((S.duration - S.pos) / 60));
+  $("stageBig").textContent = String(minutesLeft).padStart(2, "0");
+  $("stageSmall").textContent = (S.mode === "audio" ? "샘플 음원" : "샘플 영상") +
+    (S.held ? " · 미션 중" : (S.playing ? " · 재생 중" : " · 멈춤"));
+}
+function loop(ts){
+  if (!S.lastFrame) S.lastFrame = ts;
+  const dt = Math.min(0.5, (ts - S.lastFrame) / 1000);
+  S.lastFrame = ts;
+  if (S.screen === "player" && S.playing && !S.held){
+    S.pos += dt;
+    S.watched += dt;
+    if (S.pos >= S.duration){
+      S.pos = S.duration;
+      S.playing = false;
+      toast("끝까지 봤어요");
+    } else if (S.missionOn && S.holdOn && S.pos >= S.nextHold && S.pos < S.duration - 3){
+      triggerHold();
+    }
+  }
+  if (S.screen === "player") renderPlayer();
+  tickNotices(dt);
+  requestAnimationFrame(loop);
+}
+
+/* ---------------- 미션 ---------------- */
+function nextMission(){
+  if (!S.missionQueue || S.missionQueue.length === 0){
+    S.missionQueue = shuffle(MISSIONS.slice());
+    S.missionIndex = 0;
+  }
+  if (S.missionIndex >= S.missionQueue.length){
+    S.missionQueue = shuffle(S.missionQueue);
+    S.missionIndex = 0;
+  }
+  return S.missionQueue[S.missionIndex++];
+}
+function triggerHold(){
+  S.checkpoint = S.pos;
+  S.pausedByHold = S.holdOn;
+  if (S.holdOn) S.playing = false;
+  S.held = true;
+  const mission = nextMission();
+  S.mission = mission;
+  S.missionNo += 1;
+  S.attempts = 0;
+  S.voiceOff = false;
+  S.forcedTap = false;
+  S.heard = "";
+  S.missionStartedAt = Date.now();
+  $("missionOverlay").classList.remove("hidden");
+  renderMission();
+  startCountdown();
+}
+function startCountdown(){
+  const limit = S.mission.time_limit_sec || 8;
+  S.remaining = limit;
+  $("missionTimer").textContent = S.remaining + "초";
+  $("missionCd").style.width = "100%";
+  clearInterval(S.cdTimer);
+  S.cdTimer = setInterval(function(){
+    S.remaining -= 1;
+    $("missionTimer").textContent = Math.max(0, S.remaining) + "초";
+    $("missionCd").style.width = Math.max(0, S.remaining / limit * 100) + "%";
+    if (S.remaining <= 0){
+      clearInterval(S.cdTimer);
+      timeoutMission();
+    }
+  }, 1000);
+}
+function answerText(m){
+  if (m.type === "tap"){ return (m.choices && m.choices[m.answer]) || String(m.answer); }
+  if (m.type === "trace"){ return m.guide || m.answer; }
+  return String(m.answer);
+}
+function timeoutMission(){
+  if (!S.mission) return;
+  $("missionFeedback").textContent = "정답은 ‘" + answerText(S.mission) + "’";
+  setTimeout(function(){
+    if (S.mission) finishMission("timeout");
+  }, 1400);
+}
+function renderMission(){
+  const m = S.mission;
+  if (!m) return;
+  $("missionNo").textContent = "미션 " + S.missionNo;
+  $("missionType").textContent = TYPE_LABELS[m.type] || m.type;
+  $("missionQ").textContent = m.question;
+  $("missionFeedback").textContent = "";
+  $("missionFeedback").className = "feedback";
+  $("missionFoot").innerHTML = "";
+  const body = $("missionBody");
+  body.innerHTML = "";
+
+  if (m.type === "tap"){ renderTapBody(m, body); }
+  else if (m.type === "trace"){ renderTraceBody(m, body); }
+  else { renderVoiceBody(m, body); }
+}
+function optionOrder(n){
+  const arr = [];
+  for (let i = 0; i < n; i++){ arr.push(i); }
+  return shuffle(arr);
+}
+function renderTapBody(m, body){
+  const grid = document.createElement("div");
+  grid.className = "answers";
+  const labels = (m.choices || []).slice(0,4);
+  optionOrder(labels.length).forEach(function(idx){
+    const label = labels[idx];
+    const b = document.createElement("button");
+    b.className = "answer";
+    b.textContent = label;
+    b.onclick = function(){
+      if (!S.mission) return;
+      const correct = (typeof m.answer === "number") ? idx === m.answer : String(label) === String(m.answer);
+      if (correct){
+        b.classList.add("right");
+        acceptCorrect();
+      } else {
+        b.classList.add("wrong");
+        $("missionFeedback").textContent = "다시 한 번 골라 볼까요?";
+        setTimeout(function(){ b.classList.remove("wrong"); }, 700);
+      }
+    };
+    grid.appendChild(b);
+  });
+  body.appendChild(grid);
+}
+function acceptCorrect(){
+  if (!S.mission) return;
+  clearInterval(S.cdTimer);
+  $("missionFeedback").textContent = "정답!";
+  $("missionFeedback").className = "feedback ok";
+  setTimeout(function(){ if (S.mission) finishMission("correct"); }, 650);
+}
+function finishMission(result){
+  const m = S.mission;
+  if (!m) return;
+  S.log.push({
+    id: m.id, type: m.type, theme: m.theme, result: result,
+    responseMs: Date.now() - S.missionStartedAt, ts: Date.now()
+  });
+  saveLog();
+  S.mission = null;
+  clearInterval(S.cdTimer);
+  if ("speechSynthesis" in window){ try{ speechSynthesis.cancel(); }catch(e){} }
+  stopRecognition();
+  $("missionOverlay").classList.add("hidden");
+  if (S.pausedByHold){
+    S.pos = S.checkpoint;
+    S.playing = true;
+    toast("이어서 재생 · " + fmt(S.pos) + " 지점");
+  } else {
+    toast("홀딩이 꺼져 있어 재생이 계속됐어요");
+  }
+  S.nextHold = (S.pausedByHold ? S.checkpoint : S.pos) + S.intervalSec;
+  S.held = false;
+  renderPlayer();
+}
+
+/* ---- 따라쓰기 ---- */
+function renderTraceBody(m, body){
+  const wrap = document.createElement("div");
+  wrap.id = "traceWrap";
+  wrap.innerHTML = '<canvas id="traceCanvas"></canvas><div class="tracehint" id="traceHint">1초만 보여 줄게요 — 손가락으로 따라 써 보세요</div>';
+  body.appendChild(wrap);
+  const controls = document.createElement("div");
+  controls.className = "row";
+  controls.style.marginTop = "10px";
+  controls.innerHTML = '<button class="chip ghost" id="traceClear">지우기</button>' +
+    '<button class="chip on" id="traceCheck">다 썼어요</button>' +
+    '<span style="margin-left:auto; font-size:12px; color:var(--muted);" id="traceScore"></span>';
+  body.appendChild(controls);
+
+  S.trace.strokes = [];
+  S.trace.ready = false;
+  const canvas = $("traceCanvas");
+  setupTraceCanvas(canvas, m);
+  $("traceClear").onclick = function(){
+    S.trace.strokes = [];
+    drawTrace();
+    $("traceScore").textContent = "";
+  };
+  $("traceCheck").onclick = function(){
+    const cov = coverage();
+    $("traceScore").textContent = "덮음 " + Math.round(cov * 100) + "%";
+    if (cov >= 0.45 && S.trace.strokes.length >= 12){
+      acceptCorrect();
+    } else {
+      $("missionFeedback").textContent = "조금 더 써 볼까요? (덮은 곳 " + Math.round(cov * 100) + "%)";
+      S.trace.strokes = [];
+      drawTrace();
+    }
+  };
+}
+function setupTraceCanvas(canvas, mission){
+  const rect = canvas.getBoundingClientRect();
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  canvas.width = Math.round(rect.width * dpr);
+  canvas.height = Math.round(220 * dpr);
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const w = rect.width, h = 220;
+
+  const off = document.createElement("canvas");
+  off.width = Math.round(w * dpr);
+  off.height = Math.round(h * dpr);
+  const octx = off.getContext("2d");
+  octx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const text = mission.guide || mission.answer || "";
+  const size = Math.min(h * 0.62, (w * 0.82) / Math.max(1, text.length) * 1.5);
+  octx.font = "800 " + Math.round(size) + "px 'Apple SD Gothic Neo','Malgun Gothic',sans-serif";
+  octx.textAlign = "center";
+  octx.textBaseline = "middle";
+  octx.lineWidth = 10;
+  octx.strokeStyle = "rgba(37,50,74,1)";
+  octx.strokeText(text, w/2, h/2);
+
+  const pixels = octx.getImageData(0, 0, off.width, off.height).data;
+  const pts = [];
+  const step = 4;
+  for (let y = 0; y < off.height; y += step){
+    for (let x = 0; x < off.width; x += step){
+      if (pixels[(y * off.width + x) * 4 + 3] > 40){
+        pts.push({x: x / dpr, y: y / dpr});
+      }
+    }
+  }
+  S.trace.guide = pts;
+  S.trace.ctx = ctx;
+  S.trace.w = w;
+  S.trace.h = h;
+  S.trace.text = text;
+
+  function localPoint(ev){
+    const r = canvas.getBoundingClientRect();
+    return {x: ev.clientX - r.left, y: ev.clientY - r.top};
+  }
+  let drawing = false;
+  canvas.onpointerdown = function(ev){
+    if (!S.mission) return;
+    drawing = true;
+    canvas.setPointerCapture(ev.pointerId);
+    S.trace.strokes.push(localPoint(ev));
+    drawTrace();
+  };
+  canvas.onpointermove = function(ev){
+    if (!drawing || !S.mission) return;
+    S.trace.strokes.push(localPoint(ev));
+    drawTrace();
+  };
+  canvas.onpointerup = function(){ drawing = false; };
+  canvas.onpointercancel = function(){ drawing = false; };
+
+  drawTrace();
+  S.trace.ready = true;
+  setTimeout(function(){
+    const hint = $("traceHint");
+    if (hint) hint.textContent = "이제 따라 써 보세요";
+  }, 1000);
+}
+function drawTrace(){
+  const ctx = S.trace.ctx;
+  if (!ctx) return;
+  const w = S.trace.w, h = S.trace.h;
+  ctx.clearRect(0, 0, w, h);
+  ctx.save();
+  ctx.font = "800 " + Math.round(Math.min(h * 0.62, (w * 0.82) / Math.max(1, S.trace.text.length) * 1.5)) +
+    "px 'Apple SD Gothic Neo','Malgun Gothic',sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.lineJoin = "round";
+  ctx.lineWidth = 16;
+  ctx.strokeStyle = "rgba(37,50,74,.10)";
+  ctx.strokeText(S.trace.text, w/2, h/2);
+  ctx.lineWidth = 6;
+  ctx.strokeStyle = "rgba(37,50,74,.45)";
+  ctx.strokeText(S.trace.text, w/2, h/2);
+  ctx.restore();
+
+  if (S.trace.strokes.length > 1){
+    ctx.beginPath();
+    ctx.moveTo(S.trace.strokes[0].x, S.trace.strokes[0].y);
+    for (let i = 1; i < S.trace.strokes.length; i++){
+      ctx.lineTo(S.trace.strokes[i].x, S.trace.strokes[i].y);
+    }
+    ctx.lineWidth = 9;
+    ctx.lineCap = "round";
+    ctx.strokeStyle = "#D98E5A";
+    ctx.stroke();
+  }
+}
+function coverage(){
+  const guide = S.trace.guide || [];
+  const strokes = S.trace.strokes || [];
+  if (guide.length === 0 || strokes.length === 0) return 0;
+  const tol = 26, tol2 = tol * tol;
+  let hit = 0;
+  for (let i = 0; i < guide.length; i += 2){
+    const g = guide[i];
+    let found = false;
+    for (let j = 0; j < strokes.length; j++){
+      const dx = g.x - strokes[j].x, dy = g.y - strokes[j].y;
+      if (dx * dx + dy * dy <= tol2){ found = true; break; }
+    }
+    if (found) hit++;
+  }
+  return hit / Math.ceil(guide.length / 2);
+}
+
+/* ---- 음성 ---- */
+let recognition = null;
+function renderVoiceBody(m, body){
+  const wrap = document.createElement("div");
+  wrap.innerHTML =
+    '<div class="row" style="align-items:center; gap:12px;">' +
+      '<div class="mic" id="micBtn">🎙</div>' +
+      '<div class="grow">' +
+        '<div style="font-weight:700; font-size:15px;" id="voiceState">말해 보세요</div>' +
+        '<div class="voicemsg" id="voiceMsg">정답이라고 들리면 바로 넘어가요</div>' +
+      '</div>' +
+    '</div>' +
+    '<div class="row" style="gap:8px; margin:10px 0 4px;">' +
+      '<button class="chip ghost" id="voiceRetry">다시 듣기</button>' +
+      '<button class="chip ghost" id="voiceDiagBtn">기기 진단</button>' +
+    '</div>' +
+    '<div class="diag" id="voiceDiag"></div>';
+  body.appendChild(wrap);
+
+  $("voiceRetry").onclick = function(){
+    if (!S.mission) return;
+    S.attempts = 0;
+    S.voiceOff = false;
+    startVoiceRound(m);
+  };
+  $("voiceDiagBtn").onclick = function(){
+    $("voiceDiag").classList.toggle("show");
+  };
+  $("voiceDiag").innerHTML = diagnoseHtml();
+
+  const grid = document.createElement("div");
+  grid.className = "answers";
+  grid.style.marginTop = "10px";
+  const voiceChoices = (m.choices || []).slice(0,4);
+  optionOrder(voiceChoices.length).forEach(function(idx){
+    const label = voiceChoices[idx];
+    const b = document.createElement("button");
+    b.className = "answer";
+    b.textContent = label;
+    b.onclick = function(){
+      if (!S.mission) return;
+      const correct = (typeof m.answer === "number") ? idx === m.answer : String(label) === String(m.answer);
+      if (correct){ b.classList.add("right"); acceptCorrect(); }
+      else { b.classList.add("wrong"); $("missionFeedback").textContent = "다시 골라 볼까요?"; setTimeout(function(){ b.classList.remove("wrong"); }, 700); }
+    };
+    grid.appendChild(b);
+  });
+  body.appendChild(grid);
+  setTimeout(function(){ startVoiceRound(m); }, 260);
+}
+function diagnoseHtml(){
+  const hasTTS = "speechSynthesis" in window;
+  const hasSR = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+  const canMic = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+  const koVoice = hasTTS && (speechSynthesis.getVoices() || []).some(function(v){ return (v.lang || "").indexOf("ko") === 0; });
+  const rows = [
+    ["1. TTS 엔진 준비", hasTTS],
+    ["2. 한국어 음성 데이터", koVoice],
+    ["3. 마이크 사용 가능", canMic],
+    ["4. 음성 인식 서비스", hasSR],
+    ["5. 기기 내 인식", hasSR],
+    ["6. 한국어 인식 설정", hasSR]
+  ];
+  return rows.map(function(r){
+    return "<div>" + (r[1] ? "○" : "×") + " " + r[0] + " — " + (r[1] ? "사용 가능" : "이 브라우저에서 안 됨") + "</div>";
+  }).join("");
+}
+function setVoiceState(state, msg){
+  const el = $("voiceState"), msgEl = $("voiceMsg"), mic = $("micBtn");
+  if (!el || !msgEl) return;
+  el.textContent = state;
+  msgEl.textContent = msg || "";
+  if (mic) mic.classList.toggle("live", state === "듣고 있어요…");
+}
+function speak(text, onDone){
+  if (!("speechSynthesis" in window)){ onDone(false); return; }
+  try{
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "ko-KR";
+    u.rate = 0.95;
+    u.onend = function(){ onDone(true); };
+    u.onerror = function(){ onDone(false); };
+    speechSynthesis.speak(u);
+    setTimeout(function(){ if (!speechSynthesis.speaking){ onDone(true); } }, 4000);
+  }catch(e){ onDone(false); }
+}
+function startVoiceRound(m){
+  if (!S.mission) return;
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  S.forcedTap = false;
+  if (!SR){
+    S.voiceOff = true;
+    setVoiceState("보기로 답해 주세요", "이 브라우저에서는 음성 인식을 쓸 수 없어 보기로 바꿉니다");
+    return;
+  }
+  setVoiceState("읽어 줄게요", m.tts_text || m.question);
+  speak(m.tts_text || m.question, function(){
+    setTimeout(function(){
+      if (!S.mission) return;
+      listenOnce(m, SR);
+    }, 250);
+  });
+}
+function listenOnce(m, SR){
+  if (!S.mission) return;
+  try{
+    if (recognition){ try{ recognition.abort(); }catch(e){} }
+    recognition = new SR();
+    recognition.lang = "ko-KR";
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 3;
+    setVoiceState("듣고 있어요…", "또박또박 말해 보세요");
+    recognition.onresult = function(ev){
+      const text = ev.results && ev.results[0] && ev.results[0][0] ? ev.results[0][0].transcript : "";
+      handleHeard(m, text);
+    };
+    recognition.onerror = function(){
+      handleHeard(m, "");
+    };
+    recognition.onend = function(){ };
+    recognition.start();
+    setTimeout(function(){
+      if (S.mission && recognition){ try{ recognition.stop(); }catch(e){} }
+    }, 6000);
+  }catch(e){
+    S.voiceOff = true;
+    setVoiceState("보기로 답해 주세요", "마이크를 쓸 수 없어 보기로 바꿉니다");
+  }
+}
+function stopRecognition(){
+  if (recognition){ try{ recognition.abort(); }catch(e){} recognition = null; }
+}
+function normalize(s){ return String(s || "").replace(/\s+/g, "").replace(/[.,!?]/g, ""); }
+function handleHeard(m, text){
+  if (!S.mission) return;
+  S.heard = text;
+  if (!text){
+    S.attempts += 1;
+    if (S.attempts >= 3){
+      S.voiceOff = true;
+      setVoiceState("보기로 답해 주세요", "말로는 어려운가 봐요. 보기를 눌러 주세요");
+      $("missionFeedback").textContent = "음성을 끄고 보기로 전환했어요";
+    } else {
+      setVoiceState("잘 안 들렸어요", "한 번 더 말해 볼까요?");
+      setTimeout(function(){ if (S.mission) listenOnce(m, window.SpeechRecognition || window.webkitSpeechRecognition); }, 700);
+    }
+    return;
+  }
+  const heard = normalize(text);
+  const target = normalize(m.answer);
+  const accepts = [target].concat((m.accept || []).map(normalize));
+  const ok = accepts.some(function(a){
+    return a && (heard === a || (a.length >= 2 && heard.indexOf(a) >= 0) || (heard.length >= 2 && a.indexOf(heard) >= 0));
+  });
+  if (ok){ acceptCorrect(); return; }
+  S.attempts += 1;
+  $("missionFeedback").textContent = "‘" + text + "’ — 조금 달라요";
+  if (S.attempts >= 3){
+    S.voiceOff = true;
+    setVoiceState("보기로 답해 주세요", "말로는 어려운가 봐요. 보기를 눌러 주세요");
+  } else {
+    setVoiceState("다시 말해 볼까요?", "들은 말: ‘" + text + "’");
+  }
+}
+
+/* ---------------- 보호자 ---------------- */
+function openGuardian(){
+  S.prevScreen = S.screen;
+  S.pin = "";
+  renderPinDots();
+  $("pinErr").textContent = "";
+  S.guardUnlocked = false;
+  $("pinGate").classList.remove("hidden");
+  $("pinGate").style.display = "block";
+  $("guardBody").classList.add("hidden");
+  $("guardBody").style.display = "none";
+  show("guardian");
+}
+function closeGuardian(){
+  if (S.inPlayer){ show("player"); renderPlayer(); }
+  else { show("start"); }
+}
+function renderKeypad(){
+  const box = $("keypad");
+  if (box.childElementCount) return;
+  const keys = ["1","2","3","4","5","6","7","8","9","","0","←"];
+  keys.forEach(function(k){
+    const b = document.createElement("button");
+    b.className = "key" + (k === "" ? " blank" : "");
+    b.textContent = k;
+    if (k !== ""){
+      b.onclick = function(){
+        if (k === "←"){ S.pin = S.pin.slice(0, -1); renderPinDots(); return; }
+        if (S.pin.length >= 4) return;
+        S.pin += k;
+        renderPinDots();
+        if (S.pin.length === 4) checkPin();
+      };
+    }
+    box.appendChild(b);
+  });
+}
+function renderPinDots(){
+  const dots = $("pinDots").children;
+  for (let i = 0; i < dots.length; i++){ dots[i].classList.toggle("on", i < S.pin.length); }
+}
+function checkPin(){
+  if (Date.now() < S.pinLockUntil){
+    $("pinErr").textContent = "잠시 뒤에 다시 입력할 수 있어요";
+    S.pin = ""; renderPinDots();
+    return;
+  }
+  if (S.pin === "0000"){
+    S.guardUnlocked = true;
+    S.pinFails = 0;
+    $("pinGate").style.display = "none";
+    $("guardBody").classList.remove("hidden");
+    $("guardBody").style.display = "flex";
+    renderGuard();
+  } else {
+    S.pinFails += 1;
+    S.pin = "";
+    renderPinDots();
+    if (S.pinFails >= 5){
+      S.pinFails = 0;
+      S.pinLockUntil = Date.now() + 30000;
+      $("pinErr").textContent = "5번 틀려서 30초 동안 잠깁니다";
+    } else {
+      $("pinErr").textContent = "PIN 이 맞지 않아요 (" + S.pinFails + "/5)";
+    }
+  }
+}
+function guardTab(tab){
+  S.guardTab = tab;
+  $("tabSettings").classList.toggle("on", tab === "settings");
+  $("tabReport").classList.toggle("on", tab === "report");
+  renderGuard();
+}
+function renderGuard(){
+  if (S.guardTab === "settings") renderGuardSettings();
+  else renderGuardReport();
+}
+function renderGuardSettings(){
+  const themes = Object.keys(THEME_LABELS).map(function(key){
+    return '<button class="chip' + (S.theme === key ? " on" : "") + '" onclick="setTheme(\'' + key + '\')">' +
+      THEME_LABELS[key] + "</button>";
+  }).join("");
+  $("guardContent").innerHTML =
+    '<div class="card"><h2>프리셋</h2><p class="sub">간격·홀딩·출력이 함께 바뀝니다.</p>' +
+      '<div class="chips">' +
+        ["basic","focus","listen"].map(function(key){
+          const labels = {basic:"기본 학습", focus:"집중 홀딩", listen:"듣기 전용"};
+          return '<button class="chip' + (S.preset === key ? " on" : "") + '" onclick="setPreset(\'' + key + '\')">' + labels[key] + "</button>";
+        }).join("") +
+      "</div></div>" +
+    '<div class="card"><h2>테마</h2><p class="sub">미션 낱말의 숲</p><div class="chips">' + themes + "</div></div>" +
+    '<div class="card"><h2>고급 설정 9항</h2><p class="sub">체험판에서는 요약만 보여 줍니다.</p>' +
+      '<div class="listrow"><span class="grow">1. 미션</span><b>' + (S.missionOn ? "켜짐" : "꺼짐") + "</b></div>" +
+      '<div class="listrow"><span class="grow">2. 홀딩</span><b>' + (S.holdOn ? "켜짐" : "꺼짐") + "</b></div>" +
+      '<div class="listrow"><span class="grow">3. 영상 간격</span><b>5분</b></div>' +
+      '<div class="listrow"><span class="grow">4. 음원 간격</span><b>10분</b></div>' +
+      '<div class="listrow"><span class="grow">5. 출제 강도</span><b>보통</b></div>' +
+      '<div class="listrow"><span class="grow">6. 질문 소스</span><b>내장 30 + 직접 20</b></div>' +
+      '<div class="listrow"><span class="grow">7. 질문 출력</span><b>글자 + 읽어 주기</b></div>' +
+      '<div class="listrow"><span class="grow">8. 응답 방식</span><b>음성 + 터치</b></div>' +
+      '<div class="listrow"><span class="grow">9. 하루 상한</span><b>40개</b></div>' +
+    "</div>" +
+    '<div class="card"><h2>엄마의 잔소리 모드</h2><p class="sub">이용 중 문구·이모티콘·사진·영상이 1~2초 전체 화면에 뜹니다. 재생은 멈추지 않아요.</p>' +
+      '<div class="toggle-row"><div class="grow"><div class="t">잔소리 모드</div><div class="c">' + (S.nag.on ? "켜짐 · " + S.nag.intervalMin + "분마다" : "꺼짐") + '</div></div>' +
+      '<button class="switch ' + (S.nag.on ? "on" : "") + '" onclick="toggleNag()" aria-label="잔소리 모드 켜기/끄기"></button></div>' +
+      '<div class="sub" style="margin:10px 0 6px">표시 간격</div><div class="chips">' +
+        [1,3,5,10,15,30].map(function(m){ return '<button class="chip' + (S.nag.intervalMin === m ? " on" : "") + '" onclick="setNagInt(' + m + ')">' + m + '분</button>'; }).join("") + '</div>' +
+      '<div class="sub" style="margin:10px 0 6px">표시 시간</div><div class="chips">' +
+        [1,2].map(function(s){ return '<button class="chip' + (S.nag.durationSec === s ? " on" : "") + '" onclick="setNagDur(' + s + ')">' + s + '초</button>'; }).join("") + '</div>' +
+      '<div class="sub" style="margin:10px 0 6px">소재 (번갈아 표시)</div><div class="chips">' +
+        [["text","문구"],["emoji","이모티콘"],["photo","사진"],["video","영상"]].map(function(m){ return '<button class="chip' + (S.nag.mat[m[0]] ? " on" : "") + '" onclick="toggleNagMat(\'' + m[0] + '\')">' + m[1] + '</button>'; }).join("") + '</div>' +
+      '<input class="tin" id="nagTextIn" maxlength="40" value="' + String(S.nag.text).replace(/"/g, "&quot;") + '" placeholder="예: 숙제는 했니? 물 마셔">' +
+      '<div class="chips" style="margin-top:8px"><button class="chip ghost" onclick="saveNagText()">문구 저장</button>' +
+      '<button class="chip ghost" onclick="showNotice(\'nag\')">지금 미리 보기</button></div>' +
+      '<div class="chips" style="margin-top:8px">' +
+        NAG_EMOJIS.map(function(x){ return '<button class="chip' + (S.nag.emoji === x ? " on" : "") + '" onclick="setNagEmoji(\'' + x + '\')">' + x + '</button>'; }).join("") + '</div>' +
+      '<div class="sub" style="margin:10px 0 2px">사진 — ' + (S.nag.photo ? "등록됨" : "없음") + '</div>' +
+      '<input type="file" class="filein" accept="image/*" onchange="nagFileChosen(this, \'photo\')">' +
+      '<div class="sub" style="margin:10px 0 2px">영상 — ' + (S.nag.video ? "등록됨" : "없음") + '</div>' +
+      '<input type="file" class="filein" accept="video/*" onchange="nagFileChosen(this, \'video\')">' +
+      '<p class="sub" style="margin-top:8px">아이는 끄거나 바꿀 수 없습니다 — PIN 뒤에서만 바뀝니다. 시연은 1분을 1초로 줄여 띄웁니다.</p></div>' +
+    '<div class="card"><h2>사용 시간 경고</h2><p class="sub">앱 안 시간 기준 — 《기억의 습작》을 켜 둔 시간만 셉니다.</p>' +
+      '<div class="toggle-row"><div class="grow"><div class="t">사용 시간 경고</div><div class="c">' + (S.usage.on ? "켜짐" : "꺼짐") + '</div></div>' +
+      '<button class="switch ' + (S.usage.on ? "on" : "") + '" onclick="toggleUsage()" aria-label="사용 시간 경고 켜기/끄기"></button></div>' +
+      '<div class="sub" style="margin:10px 0 6px">하루 상한</div><div class="chips">' +
+        [30,60,120,0].map(function(m){ return '<button class="chip' + (S.usage.dailyLimitMin === m ? " on" : "") + '" onclick="setUsageDaily(' + m + ')">' + (m === 0 ? "무제한" : m + "분") + '</button>'; }).join("") + '</div>' +
+      '<div class="sub" style="margin:10px 0 6px">연속 사용</div><div class="chips">' +
+        [15,30,60,0].map(function(m){ return '<button class="chip' + (S.usage.contLimitMin === m ? " on" : "") + '" onclick="setUsageCont(' + m + ')">' + (m === 0 ? "없음" : m + "분") + '</button>'; }).join("") + '</div>' +
+      '<input class="tin" id="usageTextIn" maxlength="40" value="' + String(S.usage.warnText).replace(/"/g, "&quot;") + '" placeholder="예: 오늘은 여기까지">' +
+      '<div class="chips" style="margin-top:8px"><button class="chip ghost" onclick="saveUsageText()">경고 문구 저장</button>' +
+      '<button class="chip ghost" onclick="showNotice(\'usage_daily\')">지금 미리 보기</button></div>' +
+      '<p class="sub" style="margin-top:8px">오늘 앱 사용 ' + Math.round(S.usage.daySec / 60) + '분 · 지금 연속 ' + Math.round(S.usage.contSec / 60) + '분</p></div>' +
+    '<div class="card"><h2>개인정보</h2><p class="sub">기록은 이 브라우저에만 남습니다.</p>' +
+      '<button class="ghost-btn" onclick="openSheet(\'sheetPrivacy\')">개인정보처리방침 보기</button></div>';
+}
+function setTheme(key){ S.theme = key; renderThemeChips(); renderGuardSettings(); }
+function setPreset(key){ S.preset = key; if (key === "listen") setMode("audio"); renderGuardSettings(); }
+function renderGuardReport(){
+  const today = todayKey();
+  const rows = S.log.filter(function(e){ return dayKey(e.ts) === today; });
+  const total = rows.length;
+  const correct = rows.filter(function(e){ return e.result === "correct"; }).length;
+  const skipped = rows.filter(function(e){ return e.result === "timeout" || e.result === "skipped"; }).length;
+  const avg = total ? Math.round(rows.reduce(function(a, e){ return a + (e.responseMs || 0); }, 0) / total / 1000) : 0;
+  const accuracy = total ? Math.round(correct / total * 100) : 0;
+  const recent = S.log.slice(-10).reverse().map(function(e){
+    return '<div class="listrow"><span class="muted">' + new Date(e.ts).toLocaleTimeString("ko-KR", {hour:"2-digit", minute:"2-digit"}) +
+      "</span><span class=\"grow\">" + (TYPE_LABELS[e.type] || e.type) + " · " + resultLabel(e.result) + " · " +
+      Math.round((e.responseMs || 0)/1000) + "초</span></div>";
+  }).join("") || '<div class="listrow muted">아직 기록이 없어요</div>';
+  $("guardContent").innerHTML =
+    '<div style="margin:6px 0 12px; font-size:18px; font-weight:800;">오늘</div>' +
+    '<div class="stat-grid">' +
+      '<div class="stat"><div class="l">미션</div><div class="v">' + total + "</div></div>" +
+      '<div class="stat"><div class="l">정답</div><div class="v">' + correct + "</div></div>" +
+      '<div class="stat"><div class="l">정답률</div><div class="v">' + (total ? accuracy + "%" : "-") + "</div></div>" +
+    "</div>" +
+    '<div class="stat-grid" style="margin-top:8px;">' +
+      '<div class="stat"><div class="l">평균 응답</div><div class="v">' + avg + "초</div></div>" +
+      '<div class="stat"><div class="l">건너뜀</div><div class="v">' + skipped + "</div></div>" +
+      '<div class="stat"><div class="l">시청</div><div class="v">' + (S.watched >= 60 ? Math.round(S.watched/60) + "분" : Math.round(S.watched) + "초") + "</div></div>" +
+    "</div>" +
+    '<div class="card" style="margin-top:12px;"><h2>최근 미션</h2>' + recent + "</div>" +
+    '<button class="primary" onclick="downloadCsv()" style="margin-top:6px;">CSV 로 내려받기 (UTF-8 BOM)</button>' +
+    '<div class="note">내려받은 파일은 이 기기의 다운로드 폴더에만 저장됩니다.</div>';
+}
+function resultLabel(r){
+  if (r === "correct") return "정답";
+  if (r === "wrong") return "오답";
+  if (r === "timeout") return "시간 초과";
+  if (r === "skipped") return "건너뜀";
+  return r;
+}
+function dayKey(ts){
+  const d = new Date(ts);
+  return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+}
+function downloadCsv(){
+  const today = todayKey();
+  const rows = S.log.filter(function(e){ return dayKey(e.ts) === today; });
+  const lines = [["날짜","미션 수","정답","정답률(%)","평균 응답(초)"]];
+  const correct = rows.filter(function(e){ return e.result === "correct"; }).length;
+  const avg = rows.length ? (rows.reduce(function(a, e){ return a + (e.responseMs || 0); }, 0) / rows.length / 1000).toFixed(1) : "0.0";
+  lines.push([today, rows.length, correct, rows.length ? Math.round(correct / rows.length * 100) : 0, avg]);
+  lines.push([]);
+  lines.push(["생성 시각", new Date().toLocaleString("ko-KR")]);
+  lines.push(["안내", "보호자 화면에서 직접 내려받은 기기 안 기록입니다. 서버로 전송된 적이 없습니다."]);
+  const csv = "\uFEFF" + lines.map(function(r){ return r.join(","); }).join("\r\n") + "\r\n";
+  const blob = new Blob([csv], {type:"text/csv;charset=utf-8"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "gsk_report_" + today + ".csv";
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 2000);
+  toast("CSV 파일을 내려받았어요");
+}
+
+/* ---------------- 시작 ---------------- */
+let inited = false;
+function init(){
+  if (inited) return;
+  inited = true;
+  loadLog();
+  $("sampleChip").classList.add("on");
+  renderThemeChips();
+  renderPresetChips();
+  renderKeypad();
+  $("fileInput").addEventListener("change", function(ev){
+    const f = ev.target.files && ev.target.files[0];
+    if (!f) return;
+    $("sampleChip").classList.remove("on");
+    S.sourceLabel = "고른 파일: " + f.name + " (" + Math.round(f.size/1048576*10)/10 + "MB)";
+    $("sourceLabel").textContent = S.sourceLabel;
+    toast("파일을 골랐어요 · 체험판은 재생을 흉내 냅니다");
+  });
+  try{
+    const last = localStorage.getItem("gsk_last");
+    if (last){ $("lastBtn").style.display = "block"; }
+  }catch(e){}
+  if ("speechSynthesis" in window){
+    try{ speechSynthesis.getVoices(); }catch(e){}
+  }
+  requestAnimationFrame(loop);
+}
+document.addEventListener("DOMContentLoaded", init);
+if (document.readyState === "interactive" || document.readyState === "complete"){ init(); }
+window.addEventListener("resize", function(){
+  if (S.screen === "player") renderPlayer();
+});
+</script>
+</body>
+</html>
